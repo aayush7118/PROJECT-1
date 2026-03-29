@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyHub</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;0,9..144,900;1,9..144,300&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #0e0c0a;
+  --paper: #f5f0e8;
+  --cream: #ede7d9;
+  --warm: #e8dfc8;
+  --accent: #d4531a;
+  --accent-light: #f07040;
+  --gold: #c89b3c;
+  --gold-light: #f0c060;
+  --teal: #1a7a6e;
+  --teal-light: #2ab09a;
+  --notes: #d4531a;
+  --iq: #1a7a6e;
+  --pyq: #c89b3c;
+  --muted: #7a7060;
+  --border: #d0c8b8;
+  --shadow: rgba(14,12,10,0.12);
+  --shadow-deep: rgba(14,12,10,0.25);
+  --radius: 16px;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Instrument Sans', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Grain texture overlay */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 1000; opacity: 0.6;
+}
+
+/* ── LAYOUT ── */
+.app { display: flex; min-height: 100vh; }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: 280px; flex-shrink: 0;
+  background: var(--ink);
+  display: flex; flex-direction: column;
+  position: fixed; top:0; left:0; bottom:0;
+  z-index: 100;
+  transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+}
+
+.sidebar-top {
+  padding: 36px 28px 24px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+.brand {
+  display: flex; flex-direction: column; gap: 4px;
+}
+
+.brand-name {
+  font-family: 'Fraunces', serif;
+  font-size: 2rem; font-weight: 900;
+  color: var(--paper);
+  letter-spacing: -1px; line-height: 1;
+}
+
+.brand-name span { color: var(--gold-light); }
+
+.brand-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem; letter-spacing: 3px;
+  text-transform: uppercase; color: rgba(255,255,255,0.3);
+}
+
+.sidebar-nav { padding: 20px 16px; flex: 1; overflow-y: auto; }
+
+.nav-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.58rem; letter-spacing: 3px; text-transform: uppercase;
+  color: rgba(255,255,255,0.25); padding: 0 12px 8px;
+}
+
+.nav-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px; border-radius: 12px; cursor: pointer;
+  color: rgba(255,255,255,0.5); font-size: 0.88rem; font-weight: 500;
+  transition: all 0.2s; margin-bottom: 2px; border: none; background: none;
+  width: 100%; text-align: left;
+}
+.nav-item:hover { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.85); }
+.nav-item.active { background: rgba(255,255,255,0.1); color: #fff; }
+
+.nav-item .ni-icon {
+  width: 32px; height: 32px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.9rem; flex-shrink: 0;
+}
+.nav-item.all .ni-icon    { background: rgba(245,240,232,0.12); }
+.nav-item.notes .ni-icon  { background: rgba(212,83,26,0.2); }
+.nav-item.iq .ni-icon     { background: rgba(26,122,110,0.2); }
+.nav-item.pyq .ni-icon    { background: rgba(200,155,60,0.2); }
+.nav-item.active.notes .ni-icon { background: rgba(212,83,26,0.35); }
+.nav-item.active.iq .ni-icon    { background: rgba(26,122,110,0.35); }
+.nav-item.active.pyq .ni-icon   { background: rgba(200,155,60,0.35); }
+
+.nav-item .ni-count {
+  margin-left: auto;
+  font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;
+  background: rgba(255,255,255,0.08); padding: 2px 8px; border-radius: 20px;
+  color: rgba(255,255,255,0.35);
+}
+.nav-item.active .ni-count { background: rgba(255,255,255,0.15); color: rgba(255,255,255,0.7); }
+
+.nav-divider { height: 1px; background: rgba(255,255,255,0.07); margin: 12px 0; }
+
+.subject-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 14px; border-radius: 10px; cursor: pointer;
+  color: rgba(255,255,255,0.4); font-size: 0.82rem;
+  transition: all 0.2s; margin-bottom: 1px; border: none; background: none;
+  width: 100%; text-align: left;
+}
+.subject-item:hover { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7); }
+.subject-item.active { color: rgba(255,255,255,0.9); background: rgba(255,255,255,0.07); }
+.subject-item .sj-dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.2); flex-shrink: 0; }
+.subject-item.active .sj-dot { background: var(--gold-light); }
+.subject-item .sj-count { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; color: rgba(255,255,255,0.2); }
+
+.sidebar-bottom {
+  padding: 20px 28px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+.sync-status {
+  display: flex; align-items: center; gap: 8px;
+  font-family: 'JetBrains Mono', monospace; font-size: 0.62rem;
+  color: rgba(255,255,255,0.3);
+}
+.sync-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #4ade80; flex-shrink: 0;
+  animation: pulse-dot 2s infinite;
+}
+.sync-dot.offline { background: #f87171; animation: none; }
+.sync-dot.syncing { background: var(--gold-light); }
+@keyframes pulse-dot {
+  0%,100% { opacity: 1; } 50% { opacity: 0.4; }
+}
+
+/* ── MAIN ── */
+.main { margin-left: 280px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+/* ── TOPBAR ── */
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(245,240,232,0.9);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 40px;
+  display: flex; align-items: center; gap: 16px;
+  height: 72px;
+}
+
+.page-title {
+  font-family: 'Fraunces', serif;
+  font-size: 1.5rem; font-weight: 700;
+  flex: 1; letter-spacing: -0.5px;
+}
+
+.search-wrap {
+  position: relative; width: 260px;
+}
+.search-wrap svg {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  color: var(--muted); pointer-events: none;
+}
+.search-input {
+  width: 100%; padding: 10px 14px 10px 38px;
+  background: var(--cream); border: 1.5px solid var(--border);
+  border-radius: 12px; color: var(--ink);
+  font-family: 'Instrument Sans', sans-serif; font-size: 0.85rem;
+  outline: none; transition: all 0.2s;
+}
+.search-input:focus { border-color: var(--accent); background: #fff; box-shadow: 0 0 0 3px rgba(212,83,26,0.1); }
+.search-input::placeholder { color: var(--muted); }
+
+.view-toggle {
+  display: flex; gap: 2px; background: var(--cream);
+  border: 1.5px solid var(--border); border-radius: 10px; padding: 3px;
+}
+.vt-btn {
+  width: 32px; height: 32px; border-radius: 8px; border: none;
+  background: none; cursor: pointer; color: var(--muted);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.8rem; transition: all 0.2s;
+}
+.vt-btn.active { background: #fff; color: var(--ink); box-shadow: 0 1px 4px var(--shadow); }
+
+.add-new-btn {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 22px; border-radius: 12px;
+  background: var(--ink); color: var(--paper);
+  border: none; cursor: pointer;
+  font-family: 'Instrument Sans', sans-serif;
+  font-weight: 600; font-size: 0.88rem;
+  transition: all 0.25s; white-space: nowrap;
+}
+.add-new-btn:hover { background: #2a2620; transform: translateY(-1px); box-shadow: 0 6px 20px var(--shadow-deep); }
+.add-new-btn svg { flex-shrink: 0; }
+
+.ham-btn { display: none; background: none; border: none; cursor: pointer; color: var(--ink); padding: 4px; }
+
+/* ── HERO STRIP ── */
+.hero-strip {
+  background: var(--ink);
+  padding: 32px 40px;
+  display: flex; gap: 20px; flex-wrap: wrap;
+}
+
+.stat-card {
+  flex: 1; min-width: 140px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 16px; padding: 20px 24px;
+  position: relative; overflow: hidden;
+  transition: transform 0.2s;
+}
+.stat-card::before {
+  content: '';
+  position: absolute; top: -20px; right: -20px;
+  width: 80px; height: 80px; border-radius: 50%;
+  opacity: 0.12;
+}
+.stat-card.s-notes::before { background: var(--accent); }
+.stat-card.s-iq::before    { background: var(--teal); }
+.stat-card.s-pyq::before   { background: var(--gold); }
+
+.stat-num {
+  font-family: 'Fraunces', serif; font-size: 2.6rem;
+  font-weight: 900; line-height: 1;
+  color: #fff;
+}
+.stat-card.s-notes .stat-num { color: #f07060; }
+.stat-card.s-iq .stat-num    { color: #40c0b0; }
+.stat-card.s-pyq .stat-num   { color: var(--gold-light); }
+.stat-lbl {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem; text-transform: uppercase; letter-spacing: 2px;
+  color: rgba(255,255,255,0.3); margin-top: 6px;
+}
+.stat-icon {
+  position: absolute; top: 18px; right: 20px;
+  font-size: 1.4rem; opacity: 0.3;
+}
+
+/* ── FILTER ROW ── */
+.filter-row {
+  padding: 16px 40px; display: flex; align-items: center; gap: 8px;
+  border-bottom: 1px solid var(--border); flex-wrap: wrap;
+}
+.filter-pill {
+  padding: 6px 16px; border-radius: 20px;
+  border: 1.5px solid var(--border); background: transparent;
+  color: var(--muted); font-family: 'Instrument Sans', sans-serif;
+  font-size: 0.78rem; font-weight: 500; cursor: pointer; transition: all 0.2s;
+}
+.filter-pill:hover { border-color: var(--ink); color: var(--ink); }
+.filter-pill.fp-active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+
+/* ── CONTENT ── */
+.content { padding: 32px 40px; flex: 1; }
+
+.grid-view { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px; }
+.list-view { display: flex; flex-direction: column; gap: 12px; }
+
+/* ── CARD ── */
+.card {
+  background: #fff;
+  border: 1.5px solid var(--border);
+  border-radius: 20px; overflow: hidden;
+  transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+  cursor: default;
+  animation: cardIn 0.4s cubic-bezier(0.4,0,0.2,1) both;
+  position: relative;
+}
+@keyframes cardIn {
+  from { opacity:0; transform: translateY(20px) scale(0.98); }
+  to   { opacity:1; transform: translateY(0) scale(1); }
+}
+.card:hover {
+  border-color: transparent;
+  box-shadow: 0 12px 40px var(--shadow-deep), 0 0 0 1.5px var(--accent);
+  transform: translateY(-3px);
+}
+.card.type-iq:hover  { box-shadow: 0 12px 40px var(--shadow-deep), 0 0 0 1.5px var(--teal); }
+.card.type-pyq:hover { box-shadow: 0 12px 40px var(--shadow-deep), 0 0 0 1.5px var(--gold); }
+
+/* Card accent bar */
+.card::after {
+  content: ''; position: absolute;
+  left: 0; top: 0; bottom: 0; width: 4px;
+  border-radius: 20px 0 0 20px;
+}
+.card.type-notes::after { background: var(--accent); }
+.card.type-iq::after    { background: var(--teal); }
+.card.type-pyq::after   { background: var(--gold); }
+
+/* Card images */
+.card-img-1 { width: 100%; height: 180px; object-fit: cover; display: block; border-bottom: 1.5px solid var(--border); cursor: pointer; }
+.card-img-grid { display: grid; border-bottom: 1.5px solid var(--border); }
+.card-img-grid.g2 { grid-template-columns: 1fr 1fr; height: 150px; }
+.card-img-grid.g3 { grid-template-columns: 1fr 1fr 1fr; height: 130px; }
+.card-img-grid img { width:100%; height:100%; object-fit:cover; cursor:pointer; }
+.card-img-grid img:not(:last-child) { border-right: 1px solid var(--border); }
+
+.card-body-wrap { padding: 22px 24px 22px 28px; }
+
+.card-meta-top { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+
+.type-chip {
+  font-family: 'JetBrains Mono', monospace; font-size: 0.6rem;
+  text-transform: uppercase; letter-spacing: 1.5px; font-weight: 500;
+  padding: 4px 10px; border-radius: 20px;
+}
+.type-chip.tn { background: rgba(212,83,26,0.1); color: var(--accent); }
+.type-chip.ti { background: rgba(26,122,110,0.1); color: var(--teal); }
+.type-chip.tp { background: rgba(200,155,60,0.12); color: var(--gold); }
+
+.year-chip {
+  font-family: 'JetBrains Mono', monospace; font-size: 0.62rem;
+  background: var(--cream); color: var(--gold); padding: 3px 10px; border-radius: 20px;
+  border: 1px solid rgba(200,155,60,0.3);
+}
+
+.attach-indicator {
+  margin-left: auto; font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem; color: var(--muted);
+  display: flex; align-items: center; gap: 4px;
+}
+
+.card-title {
+  font-family: 'Fraunces', serif; font-size: 1.1rem; font-weight: 700;
+  line-height: 1.35; margin-bottom: 8px;
+  cursor: pointer; transition: color 0.15s;
+}
+.card-title:hover { color: var(--accent); }
+.card.type-iq .card-title:hover  { color: var(--teal); }
+.card.type-pyq .card-title:hover { color: var(--gold); }
+
+.card-subject {
+  font-family: 'JetBrains Mono', monospace; font-size: 0.68rem;
+  color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 12px;
+}
+.card-text {
+  font-size: 0.85rem; color: #5a5248; line-height: 1.7;
+  white-space: pre-wrap; word-break: break-word;
+}
+
+/* Doc pills */
+.doc-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.doc-pill {
+  display: flex; align-items: center; gap: 5px;
+  background: var(--cream); border: 1px solid var(--border);
+  border-radius: 8px; padding: 5px 12px; cursor: pointer;
+  font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; color: var(--muted);
+  max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  transition: all 0.15s;
+}
+.doc-pill:hover { border-color: var(--accent); color: var(--accent); background: rgba(212,83,26,0.05); }
+
+.card-foot {
+  margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.card-date { font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; color: var(--muted); }
+.card-actions { display: flex; gap: 6px; opacity: 0; transition: opacity 0.2s; }
+.card:hover .card-actions { opacity: 1; }
+.action-btn {
+  width: 30px; height: 30px; border-radius: 8px;
+  border: 1.5px solid var(--border); background: var(--cream);
+  color: var(--muted); cursor: pointer; font-size: 0.75rem;
+  display: flex; align-items: center; justify-content: center; transition: all 0.15s;
+}
+.action-btn:hover { border-color: var(--ink); color: var(--ink); background: #fff; }
+.action-btn.del:hover { border-color: #e05050; color: #e05050; }
+
+/* LIST VIEW */
+.list-card {
+  background: #fff; border: 1.5px solid var(--border); border-radius: 16px;
+  padding: 18px 24px; display: flex; align-items: center; gap: 18px;
+  transition: all 0.2s; cursor: default; position: relative; overflow: hidden;
+  animation: cardIn 0.3s ease both;
+}
+.list-card::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+}
+.list-card.type-notes::before { background: var(--accent); }
+.list-card.type-iq::before    { background: var(--teal); }
+.list-card.type-pyq::before   { background: var(--gold); }
+.list-card:hover { transform: translateX(4px); box-shadow: 0 4px 20px var(--shadow); }
+.list-icon { font-size: 1.5rem; flex-shrink: 0; }
+.list-info { flex: 1; min-width: 0; }
+.list-title { font-family: 'Fraunces', serif; font-size: 1rem; font-weight: 700; cursor: pointer; transition: color 0.15s; }
+.list-title:hover { color: var(--accent); }
+.list-sub { font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 3px; }
+.list-actions { display: flex; gap: 6px; opacity: 0; transition: opacity 0.2s; }
+.list-card:hover .list-actions { opacity: 1; }
+
+/* EMPTY STATE */
+.empty-state {
+  grid-column: 1/-1; text-align: center; padding: 80px 40px;
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+}
+.empty-icon-wrap {
+  width: 80px; height: 80px; border-radius: 24px;
+  background: var(--cream); border: 2px dashed var(--border);
+  display: flex; align-items: center; justify-content: center; font-size: 2rem;
+}
+.empty-state h3 { font-family: 'Fraunces', serif; font-size: 1.4rem; font-weight: 700; }
+.empty-state p { font-size: 0.88rem; color: var(--muted); max-width: 320px; line-height: 1.6; }
+
+/* ── MODAL ── */
+.overlay {
+  position: fixed; inset: 0; z-index: 500;
+  background: rgba(14,12,10,0.6); backdrop-filter: blur(8px);
+  display: none; align-items: center; justify-content: center; padding: 24px;
+}
+.overlay.open { display: flex; }
+
+.modal {
+  background: var(--paper);
+  border: 1.5px solid var(--border);
+  border-radius: 24px; padding: 36px;
+  width: 100%; max-width: 580px;
+  max-height: 90vh; overflow-y: auto;
+  animation: modalIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  position: relative;
+}
+@keyframes modalIn {
+  from { opacity:0; transform: scale(0.92) translateY(20px); }
+  to   { opacity:1; transform: scale(1) translateY(0); }
+}
+.modal-close {
+  position: absolute; top: 20px; right: 20px;
+  width: 32px; height: 32px; border-radius: 10px;
+  border: 1.5px solid var(--border); background: var(--cream);
+  color: var(--muted); font-size: 0.9rem; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+}
+.modal-close:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+.modal-title { font-family: 'Fraunces', serif; font-size: 1.6rem; font-weight: 700; margin-bottom: 28px; }
+
+.type-row { display: flex; gap: 10px; margin-bottom: 20px; }
+.type-btn {
+  flex: 1; padding: 12px 8px; border-radius: 14px;
+  border: 2px solid var(--border); background: var(--cream);
+  color: var(--muted); cursor: pointer; transition: all 0.2s;
+  font-family: 'Instrument Sans', sans-serif; font-size: 0.8rem; font-weight: 600;
+  text-align: center; display: flex; flex-direction: column;
+  align-items: center; gap: 5px;
+}
+.type-btn span { font-size: 1.3rem; }
+.type-btn.sel-notes { border-color: var(--accent); background: rgba(212,83,26,0.06); color: var(--accent); }
+.type-btn.sel-iq    { border-color: var(--teal);   background: rgba(26,122,110,0.06); color: var(--teal); }
+.type-btn.sel-pyq   { border-color: var(--gold);   background: rgba(200,155,60,0.08); color: var(--gold); }
+
+.field { margin-bottom: 18px; }
+.field label {
+  display: block; font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem; text-transform: uppercase; letter-spacing: 2px;
+  color: var(--muted); margin-bottom: 7px;
+}
+.field input, .field textarea, .field select {
+  width: 100%; padding: 12px 16px;
+  background: #fff; border: 1.5px solid var(--border); border-radius: 12px;
+  color: var(--ink); font-family: 'Instrument Sans', sans-serif; font-size: 0.9rem;
+  outline: none; transition: all 0.2s;
+}
+.field input:focus, .field textarea:focus, .field select:focus {
+  border-color: var(--accent); box-shadow: 0 0 0 3px rgba(212,83,26,0.1);
+}
+.field textarea { resize: vertical; min-height: 110px; line-height: 1.65; }
+.field-row { display: flex; gap: 14px; }
+.field-row .field { flex: 1; }
+
+/* Upload */
+.upload-zone {
+  border: 2px dashed var(--border); border-radius: 14px;
+  padding: 24px; text-align: center; cursor: pointer; transition: all 0.2s;
+  position: relative; background: var(--cream);
+}
+.upload-zone:hover, .upload-zone.over {
+  border-color: var(--accent); background: rgba(212,83,26,0.04);
+}
+.upload-zone input { position: absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+.upload-zone p { font-size: 0.82rem; color: var(--muted); pointer-events: none; line-height: 1.6; }
+.upload-zone strong { color: var(--accent); }
+
+.thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.thumb {
+  position: relative; border-radius: 10px; overflow: hidden;
+  border: 1.5px solid var(--border); background: var(--cream);
+}
+.thumb img { width: 68px; height: 68px; object-fit: cover; display: block; }
+.thumb .doc-th { width: 68px; height: 68px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 1.3rem; }
+.thumb .doc-th small { font-family: 'JetBrains Mono', monospace; font-size: 0.5rem; color: var(--muted); max-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+.thumb-del {
+  position: absolute; top: 3px; right: 3px; width: 18px; height: 18px;
+  border-radius: 50%; background: rgba(200,50,50,0.9); border: none;
+  color: #fff; font-size: 0.65rem; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.modal-foot { display: flex; gap: 10px; justify-content: flex-end; margin-top: 28px; }
+.btn-ghost {
+  padding: 10px 22px; border-radius: 12px; border: 1.5px solid var(--border);
+  background: var(--cream); color: var(--muted);
+  font-family: 'Instrument Sans', sans-serif; font-weight: 600; font-size: 0.88rem;
+  cursor: pointer; transition: all 0.2s;
+}
+.btn-ghost:hover { border-color: var(--ink); color: var(--ink); }
+.btn-primary {
+  padding: 10px 28px; border-radius: 12px; border: none;
+  background: var(--ink); color: var(--paper);
+  font-family: 'Instrument Sans', sans-serif; font-weight: 700; font-size: 0.88rem;
+  cursor: pointer; transition: all 0.25s;
+}
+.btn-primary:hover { background: #2a2620; box-shadow: 0 4px 16px var(--shadow-deep); }
+
+/* VIEW MODAL */
+.view-modal .modal { max-width: 720px; }
+.view-badge { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.view-title { font-family: 'Fraunces', serif; font-size: 1.8rem; font-weight: 900; line-height: 1.25; margin-bottom: 8px; }
+.view-meta { font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 20px; }
+.view-text { font-size: 0.92rem; color: #4a4540; line-height: 1.8; white-space: pre-wrap; word-break: break-word; }
+.view-imgs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.view-imgs img { height: 130px; border-radius: 10px; object-fit: cover; cursor: pointer; border: 1.5px solid var(--border); transition: transform 0.2s, box-shadow 0.2s; }
+.view-imgs img:hover { transform: scale(1.04); box-shadow: 0 8px 24px var(--shadow-deep); }
+.view-docs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.view-doc {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--cream); border: 1.5px solid var(--border); border-radius: 10px;
+  padding: 10px 16px; cursor: pointer; font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem; color: var(--accent); transition: all 0.15s;
+}
+.view-doc:hover { border-color: var(--accent); background: rgba(212,83,26,0.05); box-shadow: 0 2px 10px rgba(212,83,26,0.1); }
+
+/* LIGHTBOX */
+.lightbox {
+  position: fixed; inset: 0; background: rgba(14,12,10,0.95);
+  z-index: 900; display: none; align-items: center; justify-content: center;
+}
+.lightbox.open { display: flex; }
+.lightbox img { max-width: 90vw; max-height: 90vh; object-fit: contain; border-radius: 12px; }
+.lb-close {
+  position: absolute; top: 24px; right: 28px;
+  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+  color: #fff; font-size: 1.3rem; width: 42px; height: 42px; border-radius: 12px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+.lb-close:hover { background: rgba(255,255,255,0.2); }
+
+/* TOAST */
+.toast {
+  position: fixed; bottom: 28px; right: 28px; z-index: 999;
+  background: var(--ink); color: var(--paper); border-radius: 14px;
+  padding: 14px 22px; font-size: 0.85rem; font-weight: 500;
+  box-shadow: 0 8px 32px var(--shadow-deep); transform: translateY(80px); opacity: 0;
+  transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1); pointer-events: none;
+  display: flex; align-items: center; gap: 10px; max-width: 320px;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+/* RESPONSIVE */
+@media (max-width: 900px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .main { margin-left: 0; }
+  .ham-btn { display: flex; }
+  .topbar { padding: 0 20px; }
+  .hero-strip, .filter-row, .content { padding-left: 20px; padding-right: 20px; }
+  .search-wrap { display: none; }
+  .view-toggle { display: none; }
+}
+@media (max-width: 600px) {
+  .grid-view { grid-template-columns: 1fr; }
+  .hero-strip { gap: 12px; }
+  .stat-card { min-width: 100px; }
+  .modal { padding: 24px; }
+  .type-row { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ── SIDEBAR ── -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-top">
+    <div class="brand">
+      <div class="brand-name">Study<span>Hub</span></div>
+      <div class="brand-sub">Academic Resource Vault</div>
+    </div>
+  </div>
+
+  <div class="sidebar-nav">
+    <div class="nav-label">Library</div>
+    <button class="nav-item all active" onclick="setView('all',this)">
+      <div class="ni-icon">📚</div> All Resources
+      <span class="ni-count" id="cnt-all">0</span>
+    </button>
+    <button class="nav-item notes" onclick="setView('notes',this)">
+      <div class="ni-icon">📝</div> Notes
+      <span class="ni-count" id="cnt-notes">0</span>
+    </button>
+    <button class="nav-item iq" onclick="setView('iq',this)">
+      <div class="ni-icon">⭐</div> Important Questions
+      <span class="ni-count" id="cnt-iq">0</span>
+    </button>
+    <button class="nav-item pyq" onclick="setView('pyq',this)">
+      <div class="ni-icon">📅</div> Past Year Questions
+      <span class="ni-count" id="cnt-pyq">0</span>
+    </button>
+
+    <div class="nav-divider"></div>
+    <div class="nav-label">Subjects</div>
+    <div id="subject-nav"></div>
+  </div>
+
+  <div class="sidebar-bottom">
+    <div class="sync-status">
+      <div class="sync-dot" id="sync-dot"></div>
+      <span id="sync-label">Saved locally</span>
+    </div>
+  </div>
+</aside>
+
+<!-- ── MAIN ── -->
+<div class="main">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <button class="ham-btn" onclick="toggleSidebar()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <div class="page-title" id="page-title">All Resources</div>
+    <div class="search-wrap">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input class="search-input" id="search-input" type="text" placeholder="Search notes, questions…" oninput="render()">
+    </div>
+    <div class="view-toggle">
+      <button class="vt-btn active" id="vt-grid" onclick="setGridView()" title="Grid">⊞</button>
+      <button class="vt-btn" id="vt-list" onclick="setListView()" title="List">☰</button>
+    </div>
+    <button class="add-new-btn" onclick="openModal()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add New
+    </button>
+  </div>
+
+  <!-- HERO STATS -->
+  <div class="hero-strip">
+    <div class="stat-card s-notes">
+      <div class="stat-icon">📝</div>
+      <div class="stat-num" id="s-notes">0</div>
+      <div class="stat-lbl">Notes</div>
+    </div>
+    <div class="stat-card s-iq">
+      <div class="stat-icon">⭐</div>
+      <div class="stat-num" id="s-iq">0</div>
+      <div class="stat-lbl">Imp. Questions</div>
+    </div>
+    <div class="stat-card s-pyq">
+      <div class="stat-icon">📅</div>
+      <div class="stat-num" id="s-pyq">0</div>
+      <div class="stat-lbl">Past Year Qs</div>
+    </div>
+  </div>
+
+  <!-- FILTER ROW -->
+  <div class="filter-row" id="filter-row"></div>
+
+  <!-- CONTENT -->
+  <div class="content">
+    <div id="grid-container" class="grid-view"></div>
+  </div>
+</div>
+</div>
+
+<!-- ── ADD/EDIT MODAL ── -->
+<div class="overlay" id="add-overlay" onclick="closeAddModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeAddModal()">✕</button>
+    <div class="modal-title" id="modal-title">Add New Resource</div>
+
+    <div class="type-row">
+      <button class="type-btn" id="tb-notes" onclick="selType('notes')"><span>📝</span>Notes</button>
+      <button class="type-btn" id="tb-iq"    onclick="selType('iq')"><span>⭐</span>Imp. Questions</button>
+      <button class="type-btn" id="tb-pyq"   onclick="selType('pyq')"><span>📅</span>Past Year Q</button>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label>Title *</label>
+        <input type="text" id="f-title" placeholder="e.g. Chapter 4 Summary">
+      </div>
+      <div class="field">
+        <label>Subject</label>
+        <input type="text" id="f-subject" placeholder="e.g. Physics" list="subj-list">
+        <datalist id="subj-list"></datalist>
+      </div>
+    </div>
+
+    <div class="field" id="year-field" style="display:none">
+      <label>Exam Year</label>
+      <input type="text" id="f-year" placeholder="e.g. 2023">
+    </div>
+
+    <div class="field">
+      <label>Content</label>
+      <textarea id="f-body" placeholder="Write your notes, questions, answers, key points…"></textarea>
+    </div>
+
+    <div class="field" id="attach-field">
+      <label>Photos &amp; Documents</label>
+      <div class="upload-zone" id="upload-zone"
+           ondragover="onDragOver(event)" ondragleave="onDragLeave()" ondrop="onDrop(event)">
+        <input type="file" id="file-input" multiple
+               accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt"
+               onchange="handleFiles(this.files)">
+        <p>📎 <strong>Click to upload</strong> or drag &amp; drop<br>
+           <span style="font-size:0.72rem;opacity:0.7">Images · PDF · Word · PowerPoint · Excel · TXT</span></p>
+      </div>
+      <div class="thumbs" id="thumbs"></div>
+    </div>
+
+    <div class="modal-foot">
+      <button class="btn-ghost" onclick="closeAddModal()">Cancel</button>
+      <button class="btn-primary" onclick="saveEntry()">Save Resource</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── VIEW MODAL ── -->
+<div class="overlay view-modal" id="view-overlay" onclick="closeViewModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeViewModal()">✕</button>
+    <div class="view-badge" id="v-badge"></div>
+    <div class="view-title" id="v-title"></div>
+    <div class="view-meta" id="v-meta"></div>
+    <div class="view-text" id="v-text"></div>
+    <div class="view-imgs" id="v-imgs"></div>
+    <div class="view-docs" id="v-docs"></div>
+    <div class="modal-foot" style="margin-top:24px">
+      <button class="btn-ghost" onclick="closeViewModal()">Close</button>
+      <button class="btn-primary" id="v-edit-btn">Edit</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── LIGHTBOX ── -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <button class="lb-close" onclick="closeLightbox()">✕</button>
+  <img id="lb-img" src="" alt="">
+</div>
+
+<!-- ── TOAST ── -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════
+   STATE
+═══════════════════════════════════ */
+let DB = JSON.parse(localStorage.getItem('sh_v2') || '[]');
+let view = 'all';
+let subjectFilter = 'All';
+let isGridView = true;
+let editId = null;
+let selType_ = 'notes';
+let pendingFiles = [];
+
+const LABELS = { notes:'📝 Notes', iq:'⭐ Imp. Questions', pyq:'📅 Past Year Q' };
+const TCLS   = { notes:'tn', iq:'ti', pyq:'tp' };
+const DOC_ICO= { pdf:'📄',doc:'📝',docx:'📝',ppt:'📊',pptx:'📊',xls:'📈',xlsx:'📈',txt:'📃' };
+
+const $ = id => document.getElementById(id);
+const isImg = n => /\.(jpe?g|png|gif|webp|bmp|svg)$/i.test(n);
+const docIco= n => DOC_ICO[(n.split('.').pop()||'').toLowerCase()]||'📎';
+const uid   = () => Date.now().toString(36) + Math.random().toString(36).slice(2);
+const fmtDate = d => new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+
+function persist() { localStorage.setItem('sh_v2', JSON.stringify(DB)); }
+
+function subjects() { return ['All', ...new Set(DB.map(d=>d.subject).filter(Boolean))]; }
+
+/* ═══════════════════════════════════
+   TOAST
+═══════════════════════════════════ */
+function toast(msg, icon='✓') {
+  const el = $('toast');
+  el.innerHTML = `<span style="font-size:1.1rem">${icon}</span> ${msg}`;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+/* ═══════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════ */
+function setView(v, btn) {
+  view = v; subjectFilter = 'All';
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const T={all:'All Resources',notes:'Notes',iq:'Important Questions',pyq:'Past Year Questions'};
+  $('page-title').textContent = T[v];
+  render();
+  if (window.innerWidth<=900) toggleSidebar();
+}
+
+function setSubject(s) { subjectFilter = s; render(); }
+
+function setGridView() {
+  isGridView = true;
+  $('vt-grid').classList.add('active'); $('vt-list').classList.remove('active');
+  render();
+}
+function setListView() {
+  isGridView = false;
+  $('vt-list').classList.add('active'); $('vt-grid').classList.remove('active');
+  render();
+}
+function toggleSidebar() { $('sidebar').classList.toggle('open'); }
+
+/* ═══════════════════════════════════
+   TYPE SELECT
+═══════════════════════════════════ */
+function selType(t) {
+  selType_ = t;
+  ['notes','iq','pyq'].forEach(x => { $('tb-'+x).className='type-btn'+(x===t?' sel-'+t:''); });
+  $('year-field').style.display = t==='pyq' ? 'block' : 'none';
+}
+
+/* ═══════════════════════════════════
+   FILE HANDLING
+═══════════════════════════════════ */
+function onDragOver(e) { e.preventDefault(); $('upload-zone').classList.add('over'); }
+function onDragLeave()  { $('upload-zone').classList.remove('over'); }
+function onDrop(e) { e.preventDefault(); $('upload-zone').classList.remove('over'); handleFiles(e.dataTransfer.files); }
+
+function handleFiles(files) {
+  [...files].forEach(f => {
+    const r = new FileReader();
+    r.onload = ev => { pendingFiles.push({name:f.name,mtype:f.type,dataUrl:ev.target.result}); renderThumbs(); };
+    r.readAsDataURL(f);
+  });
+  $('file-input').value = '';
+}
+
+function removePending(i) { pendingFiles.splice(i,1); renderThumbs(); }
+
+function renderThumbs() {
+  $('thumbs').innerHTML = pendingFiles.map((f,i) =>
+    `<div class="thumb">` + (isImg(f.name)
+      ? `<img src="${f.dataUrl}" alt="${f.name}" title="${f.name}">`
+      : `<div class="doc-th">${docIco(f.name)}<small>${f.name}</small></div>`)
+    + `<button class="thumb-del" onclick="removePending(${i})">✕</button></div>`
+  ).join('');
+}
+
+/* ═══════════════════════════════════
+   MODAL OPEN / CLOSE
+═══════════════════════════════════ */
+function openModal(id) {
+  editId = id || null;
+  pendingFiles = [];
+  $('modal-title').textContent = id ? 'Edit Resource' : 'Add New Resource';
+
+  if (id) {
+    const e = DB.find(d=>d.id===id);
+    $('f-title').value   = e.title;
+    $('f-subject').value = e.subject||'';
+    $('f-body').value    = e.body||'';
+    $('f-year').value    = e.year||'';
+    pendingFiles = (e.attachments||[]).map(a=>({...a}));
+    selType(e.type);
+  } else {
+    ['f-title','f-subject','f-body','f-year'].forEach(id=>$(id).value='');
+    selType('notes');
+  }
+
+  $('subj-list').innerHTML = subjects().filter(s=>s!=='All').map(s=>`<option value="${s}">`).join('');
+  renderThumbs();
+  $('add-overlay').classList.add('open');
+}
+
+function closeAddModal(e) {
+  if (!e || e.target===$('add-overlay')) $('add-overlay').classList.remove('open');
+}
+
+/* ═══════════════════════════════════
+   SAVE
+═══════════════════════════════════ */
+function saveEntry() {
+  const title = $('f-title').value.trim();
+  if (!title) { $('f-title').focus(); return; }
+
+  const entry = {
+    id:          editId || uid(),
+    type:        selType_,
+    title,
+    subject:     $('f-subject').value.trim() || 'General',
+    body:        $('f-body').value.trim(),
+    year:        $('f-year').value.trim(),
+    createdAt:   editId ? (DB.find(d=>d.id===editId)?.createdAt || Date.now()) : Date.now(),
+    attachments: pendingFiles.map(f=>({name:f.name,mtype:f.mtype,dataUrl:f.dataUrl}))
+  };
+
+  if (editId) { DB = DB.map(d => d.id===editId ? entry : d); toast('Updated successfully'); }
+  else        { DB.unshift(entry); toast('Resource added!'); }
+
+  persist();
+  closeAddModal();
+  closeViewModal();
+  pendingFiles = [];
+  render();
+}
+
+/* ═══════════════════════════════════
+   DELETE
+═══════════════════════════════════ */
+function deleteEntry(id) {
+  if (!confirm('Delete this entry?')) return;
+  DB = DB.filter(d=>d.id!==id); persist();
+  toast('Deleted', '🗑');
+  closeViewModal(); render();
+}
+
+/* ═══════════════════════════════════
+   VIEW MODAL
+═══════════════════════════════════ */
+function openView(id) {
+  const e = DB.find(d=>d.id===id); if (!e) return;
+  const cls = TCLS[e.type];
+  $('v-badge').innerHTML = `<span class="type-chip ${cls}">${LABELS[e.type]}</span>` +
+    (e.type==='pyq'&&e.year?`<span class="year-chip">📅 ${e.year}</span>`:'');
+  $('v-title').textContent = e.title;
+  $('v-meta').textContent  = `${e.subject} · ${fmtDate(e.createdAt)}`;
+  $('v-text').textContent  = e.body || '(No content)';
+
+  const atts=e.attachments||[];
+  $('v-imgs').innerHTML = atts.filter(a=>isImg(a.name)).map(a=>
+    `<img src="${a.dataUrl}" alt="${a.name}" title="${a.name}" onclick="openLB(this.src,'${a.name.replace(/'/g,"\\'")}')">`)
+  .join('');
+  $('v-docs').innerHTML = atts.filter(a=>!isImg(a.name)).map(a=>
+    `<div class="view-doc" onclick="dlFile('${a.dataUrl.replace(/'/g,"\\'")}','${a.name.replace(/'/g,"\\'")}')">
+      ${docIco(a.name)} ${a.name}
+    </div>`).join('');
+
+  $('v-edit-btn').onclick = () => { closeViewModal(); openModal(e.id); };
+  $('view-overlay').classList.add('open');
+}
+
+function closeViewModal(e) {
+  if (!e || e.target===$('view-overlay')) $('view-overlay').classList.remove('open');
+}
+
+/* ═══════════════════════════════════
+   LIGHTBOX
+═══════════════════════════════════ */
+function openLB(src, name) { $('lb-img').src=src; $('lb-img').alt=name; $('lightbox').classList.add('open'); }
+function closeLightbox()    { $('lightbox').classList.remove('open'); }
+document.addEventListener('keydown', e => { if (e.key==='Escape') { closeLightbox(); closeViewModal(); closeAddModal(); }});
+
+/* ═══════════════════════════════════
+   DOWNLOAD
+═══════════════════════════════════ */
+function dlFile(dataUrl, name) { const a=document.createElement('a'); a.href=dataUrl; a.download=name; a.click(); }
+
+/* ═══════════════════════════════════
+   RENDER
+═══════════════════════════════════ */
+function render() {
+  const q = ($('search-input').value||'').toLowerCase();
+
+  let items = DB;
+  if (view!=='all') items = items.filter(d=>d.type===view);
+  if (subjectFilter!=='All') items = items.filter(d=>d.subject===subjectFilter);
+  if (q) items = items.filter(d=>(d.title+(d.body||'')+(d.subject||'')+(d.year||'')).toLowerCase().includes(q));
+
+  /* COUNTS */
+  const nN=DB.filter(d=>d.type==='notes').length;
+  const nI=DB.filter(d=>d.type==='iq').length;
+  const nP=DB.filter(d=>d.type==='pyq').length;
+  $('cnt-all').textContent   = DB.length;
+  $('cnt-notes').textContent = nN;
+  $('cnt-iq').textContent    = nI;
+  $('cnt-pyq').textContent   = nP;
+  $('s-notes').textContent   = nN;
+  $('s-iq').textContent      = nI;
+  $('s-pyq').textContent     = nP;
+
+  /* SUBJECT NAV */
+  $('subject-nav').innerHTML = subjects().filter(s=>s!=='All').map(s=>{
+    const cnt = DB.filter(d=>d.subject===s).length;
+    const active = s===subjectFilter;
+    return `<button class="subject-item${active?' active':''}" onclick="setSubject('${s}')">
+      <span class="sj-dot"></span> ${s} <span class="sj-count">${cnt}</span>
+    </button>`;
+  }).join('');
+
+  /* FILTER PILLS */
+  const subjs = subjects();
+  $('filter-row').innerHTML = subjs.map(s=>
+    `<button class="filter-pill${s===subjectFilter?' fp-active':''}" onclick="setSubject('${s}')">${s}</button>`
+  ).join('');
+
+  /* GRID */
+  const cont = $('grid-container');
+  cont.className = isGridView ? 'grid-view' : 'list-view';
+
+  if (!items.length) {
+    cont.innerHTML = `<div class="empty-state">
+      <div class="empty-icon-wrap">📂</div>
+      <h3>Nothing here yet</h3>
+      <p>Click <strong>Add New</strong> to create your first note, question, or past year paper.</p>
+    </div>`; return;
+  }
+
+  cont.innerHTML = items.map((e,i) => {
+    const atts = e.attachments||[];
+    const imgs = atts.filter(a=>isImg(a.name));
+    const docs = atts.filter(a=>!isImg(a.name));
+    const cls  = TCLS[e.type];
+
+    if (!isGridView) {
+      return `<div class="list-card type-${e.type}" style="animation-delay:${i*0.025}s">
+        <div class="list-icon">${e.type==='notes'?'📝':e.type==='iq'?'⭐':'📅'}</div>
+        <div class="list-info">
+          <div class="list-title" onclick="openView('${e.id}')">${e.title}</div>
+          <div class="list-sub">${e.subject} · ${fmtDate(e.createdAt)}${atts.length?` · 📎${atts.length}`:''}</div>
+        </div>
+        <div class="list-actions">
+          <button class="action-btn" onclick="openView('${e.id}')">👁</button>
+          <button class="action-btn" onclick="openModal('${e.id}')">✏️</button>
+          <button class="action-btn del" onclick="deleteEntry('${e.id}')">🗑</button>
+        </div>
+      </div>`;
+    }
+
+    let imgHtml = '';
+    if (imgs.length===1) {
+      imgHtml = `<img class="card-img-1" src="${imgs[0].dataUrl}" alt="${imgs[0].name}" onclick="openView('${e.id}')">`;
+    } else if (imgs.length>=2) {
+      const sh=imgs.slice(0,3), g=sh.length===2?'g2':'g3';
+      imgHtml = `<div class="card-img-grid ${g}">${sh.map(a=>`<img src="${a.dataUrl}" alt="${a.name}" onclick="openView('${e.id}')">`).join('')}</div>`;
+    }
+
+    const docPills = docs.slice(0,3).map(a=>
+      `<div class="doc-pill" onclick="dlFile('${a.dataUrl.replace(/'/g,"\\'")}','${a.name.replace(/'/g,"\\'")}')">
+        ${docIco(a.name)} ${a.name}
+      </div>`).join('') + (docs.length>3?`<div class="doc-pill">+${docs.length-3} more</div>`:'');
+
+    return `<div class="card type-${e.type}" style="animation-delay:${i*0.04}s">
+      ${imgHtml}
+      <div class="card-body-wrap">
+        <div class="card-meta-top">
+          <span class="type-chip ${cls}">${LABELS[e.type]}</span>
+          ${e.type==='pyq'&&e.year?`<span class="year-chip">${e.year}</span>`:''}
+          ${atts.length?`<span class="attach-indicator">📎 ${atts.length}</span>`:''}
+        </div>
+        <div class="card-title" onclick="openView('${e.id}')">${e.title}</div>
+        <div class="card-subject">${e.subject}</div>
+        ${e.body?`<div class="card-text">${e.body.slice(0,180)}${e.body.length>180?'…':''}</div>`:''}
+        ${docPills?`<div class="doc-pills">${docPills}</div>`:''}
+        <div class="card-foot">
+          <span class="card-date">${fmtDate(e.createdAt)}</span>
+          <div class="card-actions">
+            <button class="action-btn" title="View" onclick="openView('${e.id}')">👁</button>
+            <button class="action-btn" title="Edit" onclick="openModal('${e.id}')">✏️</button>
+            <button class="action-btn del" title="Delete" onclick="deleteEntry('${e.id}')">🗑</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ═══════════════════════════════════
+   SEED DATA
+═══════════════════════════════════ */
+if (!DB.length) {
+  DB = [
+    { id:uid(), type:'notes', title:'Laws of Thermodynamics', subject:'Physics', body:'The four fundamental laws governing all energy transformations:\n\n0th Law — Thermal equilibrium is transitive\n1st Law — Energy is conserved (ΔU = Q - W)\n2nd Law — Entropy of an isolated system always increases\n3rd Law — Absolute zero (0 K) is unattainable', createdAt: Date.now()-8e6, year:'', attachments:[] },
+    { id:uid(), type:'iq', title:"Explain Newton's Laws of Motion with real-life examples", subject:'Physics', body:"Newton's 3 Laws:\n\n1st Law (Inertia) — A body at rest stays at rest unless acted upon by force. Example: Passengers lurch forward when a bus brakes suddenly.\n\n2nd Law — F = ma. Example: Heavier shopping cart needs more force to accelerate.\n\n3rd Law — Every action has an equal and opposite reaction. Example: Rocket propulsion, swimming.", createdAt:Date.now()-6e6, year:'', attachments:[] },
+    { id:uid(), type:'pyq', title:'Derive the expression for Kinetic Energy from first principles', subject:'Physics', body:'Using work-energy theorem:\n\nW = F × d, F = ma, v² = u² + 2as\n⟹ W = m × a × (v²-u²)/(2a) = ½m(v²-u²)\n\nIf starting from rest (u=0): KE = ½mv²\n\nThis is a very common derivation in board exams. Make sure to show all steps clearly.', createdAt:Date.now()-4e6, year:'2022', attachments:[] },
+    { id:uid(), type:'notes', title:'Cell Biology — Organelles & Functions', subject:'Biology', body:'Key organelles and their roles:\n\n• Mitochondria — ATP production (powerhouse of the cell)\n• Nucleus — Contains DNA; directs all cell activities\n• Ribosome — Site of protein synthesis\n• Golgi Apparatus — Packaging & secretion\n• Endoplasmic Reticulum — Transport network (rough: ribosomes; smooth: lipids)\n• Lysosome — Digestion & waste removal', createdAt:Date.now()-2e6, year:'', attachments:[] },
+    { id:uid(), type:'iq', title:'Differentiate between Mitosis and Meiosis', subject:'Biology', body:'Mitosis:\n• Produces 2 identical diploid (2n) cells\n• Occurs in somatic (body) cells\n• Purpose: Growth, repair, asexual reproduction\n• 1 division only\n\nMeiosis:\n• Produces 4 haploid (n) cells\n• Occurs in reproductive organs\n• Purpose: Sexual reproduction\n• 2 divisions (Meiosis I & II)\n• Crossing over increases genetic diversity', createdAt:Date.now()-1e6, year:'', attachments:[] },
+    { id:uid(), type:'pyq', title:'What is Osmosis? State its significance in living organisms.', subject:'Biology', body:'Osmosis: The movement of water molecules from a region of higher water potential to lower water potential through a selectively permeable membrane.\n\nSignificance:\n✦ Absorption of water by plant roots from soil\n✦ Kidney function and blood filtration\n✦ Maintaining cell turgor pressure in plants\n✦ Preservation of RBC structure in isotonic blood plasma', createdAt:Date.now()-5e5, year:'2021', attachments:[] },
+  ];
+  persist();
+}
+
+render();
+</script>
+</body>
+</html>
